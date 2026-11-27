@@ -86,7 +86,9 @@ webinput/
   submodule. `webinput` only converts it to JSON Schema (`question_to_schema`),
   renders it, and writes the answer back via `form_fields.assign(payload)`.
 - **The server is `webserve`**, a self-written wrapper around `http.server` — no
-  Flask/Django. Handlers are callables assigned per path.
+  Flask/Django. Handlers are callables assigned per path; webserve calls each as
+  `renderer(net_request_handler, event_data)` and takes a single config argument
+  (`is_threading`/`logging_enabled` are config keys).
 - **"Reject" is a hidden system field.** `enrich_form_fields_with_datacollection_field`
   injects a hidden `_data_collection` block with a `response_received` boolean.
   On a valid POST it is set to `True`; `webinput()` returns the populated form or
@@ -121,6 +123,20 @@ webinput/
   repo-specific notes stay here.
 
 ## Last state
+
+- **webserve contract adopted (2026-11-27).** The vendored `src/lib/webserve`
+  submodule was bumped to `dfeb0b9` (v2.000.000) and the two contract changes
+  adopted: (1) webserve no longer forwards the app config to endpoint handlers —
+  handlers are now `renderer(net_request_handler, event_data)`, and a 404/403
+  status-code renderer receives the exception as `event_data['msg']`; (2) the
+  `Webserver` constructor takes a single config argument (`is_threading` and
+  `logging_enabled` moved from separate constructor flags into config keys).
+  Core handlers (`make_handlers`, `handle_assets`) dropped their `config`/
+  `added_data` parameters (the root handler already closed over `config`); the
+  Vue skin's `/schema` handler keeps its `config` via `functools.partial`.
+  Caller-supplied `config['endpoints']` now follow the
+  `(net_request_handler, event_data)` contract. No changes were needed in the
+  outer `src/main_gitgui_project_selector.py`.
 
 - **Skins registry + Vue serving path (2026-11-19).** `src/endpoints/html_templates/`
   is now a skin registry (`get_skin`); built-ins are `html` (server-rendered,

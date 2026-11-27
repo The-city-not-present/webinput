@@ -53,7 +53,7 @@ def make_handlers(form_fields, json_schema, config: dict|None, skin: dict) -> Ca
         config = {}
     keep_alive = bool(config.get('keep_alive'))
 
-    def handle_root_path(net_request_handler, config: dict, added_data=None) -> WebResponse:
+    def handle_root_path(net_request_handler, event_data=None) -> WebResponse:
         method = net_request_handler.command
         path_with_query = net_request_handler.path
         path_parsed = f'{urlparse(path_with_query).path}'
@@ -176,7 +176,7 @@ def make_handlers(form_fields, json_schema, config: dict|None, skin: dict) -> Ca
 
 
 
-def handle_isup_net_request(net_request_handler, config: dict, added_data=None) -> WebResponse:
+def handle_isup_net_request(net_request_handler, event_data=None) -> WebResponse:
     method = net_request_handler.command
     if method=='HEAD':
         return WebResponse(
@@ -194,7 +194,7 @@ def handle_isup_net_request(net_request_handler, config: dict, added_data=None) 
             headers=[],
         )
 
-def handle_quit_net_request(net_request_handler, config: dict, added_data=None) -> WebResponse:
+def handle_quit_net_request(net_request_handler, event_data=None) -> WebResponse:
     method = net_request_handler.command
     if method=='POST':
         net_request_handler.server.shutdown()

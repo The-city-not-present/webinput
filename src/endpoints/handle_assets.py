@@ -38,7 +38,7 @@ def _content_type_for(filename: str) -> str:
     return _CONTENT_TYPES.get(suffix, 'application/octet-stream')
 
 
-def handle_assets(net_request_handler, config: dict | None = None, added_data=None) -> WebResponse:
+def handle_assets(net_request_handler, event_data=None) -> WebResponse:
     """Serve a static asset bundled into GENERATED/ASSETS.py.
 
     Path is `/assets/<filename>`; `filename` is looked up in the generated

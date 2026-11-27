@@ -4,6 +4,7 @@ import re
 
 from datetime import datetime, timezone
 from copy import deepcopy
+from functools import partial
 from threading import Thread
 # import time
 
@@ -128,7 +129,11 @@ def webinput(form_fields: QuestionTypeRoot, config: dict | None = None) -> Quest
 
     root_handler = make_root_handler(form_fields, json_schema, config, skin)
     endpoints = {
-        **skin['endpoints'],
+        # webserve no longer forwards the app config to endpoint handlers, so
+        # bind it to the skin endpoints that need it (e.g. /schema). Caller-
+        # supplied config['endpoints'] and the core handlers below follow
+        # webserve's new (net_request_handler, event_data) contract.
+        **{pattern: partial(handler, config=config) for pattern, handler in skin['endpoints'].items()},
         **config.get('endpoints', {}),
         '/': root_handler,
         '/submit': root_handler,
@@ -138,11 +143,16 @@ def webinput(form_fields: QuestionTypeRoot, config: dict | None = None) -> Quest
     }
 
     print('\n')
-    server = Webserver(config, is_threading=CONFIG_WEBSERVER_MULTITHREADED, logging_enabled=False) # a wrapper around python http.server - no flask or django
+    # webserve takes a single config argument: threading and logging are config
+    # keys, not separate constructor flags.
+    config['is_threading'] = CONFIG_WEBSERVER_MULTITHREADED
+    config['logging_enabled'] = False
+    server = Webserver(config) # a wrapper around python http.server - no flask or django
     server.assign_handlers(endpoints)
 
-    # webserve's built-in console logging is off (logging_enabled=False above); we
-    # re-implement it here by subscribing to webserve's events (print-only).
+    # webserve's built-in console logging is off (config['logging_enabled'] is
+    # False); we re-implement it here by subscribing to webserve's events
+    # (print-only).
     webserve_logger = WebserveLogger(config)
     server.events.subscribe(webserve_logger.handle_event)
     # print(f'{STDOUT_COLOR_GREEN}starting webserver at {config.get("http_address")}{STDOUT_COLOR_RESET}')

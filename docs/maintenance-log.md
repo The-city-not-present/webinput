@@ -26,6 +26,56 @@ Inside, answer the questions needed to repeat the same update elsewhere:
 
 ---
 
+## webserve: single config arg + `(net_request_handler, event_data)` handler contract
+
+- **Requested:** 2026-11-27
+- **Implemented:** 2026-11-27
+- **Where:** `src/lib/webserve` (bumped to `dfeb0b9` / v2.000.000), `src/input.py`,
+  `src/endpoints/make_handlers.py`, `src/endpoints/handle_assets.py`,
+  `src/endpoints/html_templates/vue/endpoints.py`.
+
+### What & why
+
+webserve changed its contract in two ways:
+
+1. It no longer passes the app config to endpoint handlers. Handlers are called as
+   `renderer(net_request_handler, event_data)` — `event_data` is an empty dict for a
+   plain request, and a 404/403 status-code renderer receives the caught exception
+   as `event_data['msg']` (replacing the old `msg=` kwarg).
+2. The `Webserver` constructor takes a single config argument: `is_threading` and
+   `logging_enabled` moved from separate constructor flags into config keys.
+
+### Input (before)
+
+```python
+def handle_schema(net_request_handler, config=None, added_data=None):
+    ...
+server = Webserver(config, is_threading=True, logging_enabled=False)
+```
+
+### Output (after)
+
+```python
+def handle_schema(net_request_handler, event_data=None, config=None):
+    ...
+config['is_threading'] = True
+config['logging_enabled'] = False
+server = Webserver(config)
+```
+
+Handlers that need app config bind it with `functools.partial` (the Vue skin's
+`/schema`); closures (the root handler) keep their captured `config`.
+
+### Repeat
+
+1. Bump the vendored `webserve` submodule to `dfeb0b9` (v2.000.000).
+2. Change every endpoint handler to `(net_request_handler, event_data)`; read the
+   404/403 message from `event_data['msg']`.
+3. Set `config['is_threading']`/`config['logging_enabled']` and call `Webserver(config)`.
+4. Bind app config to handlers that need it with `functools.partial`.
+
+---
+
 ## Skin registry + dual-run Vue serving path
 
 - **Requested:** 2026-11-19

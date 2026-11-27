@@ -11,7 +11,7 @@ import json
 from ....lib.webserve.src.webserver import WebResponse
 
 
-def handle_schema(net_request_handler, config: dict | None = None, added_data=None) -> WebResponse:
+def handle_schema(net_request_handler, event_data=None, config: dict | None = None) -> WebResponse:
     method = net_request_handler.command
     if method != 'GET':
         return WebResponse(
