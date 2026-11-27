@@ -26,6 +26,64 @@ Inside, answer the questions needed to repeat the same update elsewhere:
 
 ---
 
+## webserve bumped to v2.001.000: adopt `config['logging']` / `config['error']` buckets
+
+- **Requested:** 2026-11-27
+- **Implemented:** 2026-11-27
+- **Where:** `src/input.py` (server construction); vendored `src/lib/webserve` bumped `dfeb0b9` → `6871572`.
+
+### What & why
+
+webserve replaced the single `logging_enabled` switch with a `config['logging']`
+bucket (`to_stdout`, `to_event_queue`) and split error delivery out of
+`security['deliver_exception']` into a new `config['error']` bucket
+(`show_handler_errors`, `show_any_errors`, `show_errors_full_stacktrace`). It
+also renamed `WebserveInternalError` → `ErrorWebserveInternalError` and moved its
+own test suite into the submodule.
+
+webinput keeps its caller-side pattern — console logging re-implemented by
+subscribing `WebserveLogger` to webserve events — so `src/input.py` now sets:
+
+- `config['logging'] = {'to_stdout': False, 'to_event_queue': True}` — no console
+  output from webserve itself; everything flows through events (print-only).
+- `config['error'] = {'show_handler_errors': True, 'show_any_errors': True,
+  'show_errors_full_stacktrace': False}` — error delivery in the 503 body stays on.
+
+### Input (before)
+
+```python
+config['is_threading'] = CONFIG_WEBSERVER_MULTITHREADED
+config['logging_enabled'] = False
+server = Webserver(config)
+```
+
+### Output (after)
+
+```python
+config['is_threading'] = CONFIG_WEBSERVER_MULTITHREADED
+config['logging'] = {
+    'to_stdout': False,
+    'to_event_queue': True,
+}
+config['error'] = {
+    'show_handler_errors': True,
+    'show_any_errors': True,
+    'show_errors_full_stacktrace': False,
+}
+server = Webserver(config)
+```
+
+### Repeat
+
+1. Logging switches are `config['logging']['to_stdout']` / `['to_event_queue']`;
+   error delivery switches are `config['error']`.
+2. Keep webserve's own console output off (`to_stdout=False`) and route logging
+   through events (`to_event_queue=True`) to the caller-side `WebserveLogger`.
+3. When bumping the vendored webserve submodule, re-check the config keys that
+   `src/input.py` sets against the new webserve's `_resolve_*_config` docstrings.
+
+---
+
 ## webserve: single config arg + `(net_request_handler, event_data)` handler contract
 
 - **Requested:** 2026-11-27

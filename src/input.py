@@ -143,16 +143,25 @@ def webinput(form_fields: QuestionTypeRoot, config: dict | None = None) -> Quest
     }
 
     print('\n')
-    # webserve takes a single config argument: threading and logging are config
-    # keys, not separate constructor flags.
+    # webserve takes a single config argument: threading, logging and error
+    # delivery are config buckets, not separate constructor flags.
     config['is_threading'] = CONFIG_WEBSERVER_MULTITHREADED
-    config['logging_enabled'] = False
+    config['logging'] = {
+        'to_stdout': False,      # no console output from webserve itself
+        'to_event_queue': True,  # route logging through events -> WebserveLogger
+    }
+    config['error'] = {
+        # error delivery in the 503 body stays on
+        'show_handler_errors': True,
+        'show_any_errors': True,
+        'show_errors_full_stacktrace': False,
+    }
     server = Webserver(config) # a wrapper around python http.server - no flask or django
     server.assign_handlers(endpoints)
 
-    # webserve's built-in console logging is off (config['logging_enabled'] is
-    # False); we re-implement it here by subscribing to webserve's events
-    # (print-only).
+    # webserve's built-in console logging is off (config['logging']['to_stdout']
+    # is False); we re-implement it here by subscribing to webserve's events
+    # (print-only). Error events are still reported (errors on).
     webserve_logger = WebserveLogger(config)
     server.events.subscribe(webserve_logger.handle_event)
     # print(f'{STDOUT_COLOR_GREEN}starting webserver at {config.get("http_address")}{STDOUT_COLOR_RESET}')

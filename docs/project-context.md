@@ -88,7 +88,7 @@ webinput/
 - **The server is `webserve`**, a self-written wrapper around `http.server` — no
   Flask/Django. Handlers are callables assigned per path; webserve calls each as
   `renderer(net_request_handler, event_data)` and takes a single config argument
-  (`is_threading`/`logging_enabled` are config keys).
+  (`is_threading` is a config key; `logging` and `error` are config buckets).
 - **"Reject" is a hidden system field.** `enrich_form_fields_with_datacollection_field`
   injects a hidden `_data_collection` block with a `response_received` boolean.
   On a valid POST it is set to `True`; `webinput()` returns the populated form or
@@ -123,6 +123,18 @@ webinput/
   repo-specific notes stay here.
 
 ## Last state
+
+- **webserve config buckets adopted (2026-11-27).** The vendored
+  `src/lib/webserve` submodule was bumped to `6871572` (v2.001.000).
+  `src/input.py` now builds the server with
+  `config['logging'] = {'to_stdout': False, 'to_event_queue': True}` (logging
+  through events, no console output from webserve itself) and
+  `config['error'] = {'show_handler_errors': True, 'show_any_errors': True,
+  'show_errors_full_stacktrace': False}` (error delivery in the 503 body stays
+  on). webserve renamed `WebserveInternalError` → `ErrorWebserveInternalError`
+  and split error delivery out of `config['security']['deliver_exception']` into
+  the new `config['error']` bucket; webinput's handlers don't reference those
+  names, so no other changes were needed.
 
 - **webserve contract adopted (2026-11-27).** The vendored `src/lib/webserve`
   submodule was bumped to `dfeb0b9` (v2.000.000) and the two contract changes
